@@ -7,377 +7,102 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>インドネシアじゃんけん</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            win:     '#4ade80',
+            lose:    '#ff5470',
+            draw:    '#9aa3b8',
+            gajah:   '#ff7a45',
+            manusia: '#2dd4bf',
+            semut:   '#a3e635',
+            bg0:     '#0b0b14',
+            bg1:     '#14142a',
+          },
+          fontFamily: {
+            sans: ['Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Meiryo', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+      safelist: [
+        'text-win','text-lose','text-draw',
+        'side-win','side-lose','side-draw',
+        'beat-win','beat-lose','beat-draw',
+      ],
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
   <style>
-    :root {
-      --bg0: #0b0b14;
-      --bg1: #14142a;
-      --surface: rgba(255,255,255,0.05);
-      --surface-2: rgba(255,255,255,0.08);
-      --border: rgba(255,255,255,0.10);
-      --text: #f2f3f7;
-      --muted: #9aa3b8;
-      --faint: rgba(255,255,255,0.35);
-
-      --gold: #ffd24a;
-      --win: #4ade80;
-      --lose: #ff5470;
-      --draw: #9aa3b8;
-
-      --gajah: #ff7a45;
-      --manusia: #2dd4bf;
-      --semut: #a3e635;
-
-      --ring-ok: #2dd4bf;
-      --ring-bad: #ff5470;
-
-      --safe-t: env(safe-area-inset-top, 0px);
-      --safe-b: env(safe-area-inset-bottom, 0px);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
-    html, body {
-      height: 100%;
-      overflow: hidden;
-      overscroll-behavior: none;
-    }
+    /* Tailwind can't handle these */
+    [x-cloak] { display: none !important; }
 
     body {
-      font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Meiryo', system-ui, -apple-system, sans-serif;
-      color: var(--text);
       background:
         radial-gradient(120% 80% at 50% -10%, #1d1d3d 0%, transparent 55%),
         radial-gradient(100% 60% at 50% 110%, #1a1030 0%, transparent 50%),
-        linear-gradient(180deg, var(--bg1) 0%, var(--bg0) 100%);
+        linear-gradient(180deg, #14142a 0%, #0b0b14 100%);
       background-attachment: fixed;
-      user-select: none;
-      -webkit-user-select: none;
     }
 
-    .app {
-      height: 100dvh;
-      max-width: 460px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      padding: calc(var(--safe-t) + 14px) 18px calc(var(--safe-b) + 16px);
-      position: relative;
+    .app-pad {
+      padding-top:    calc(env(safe-area-inset-top,    0px) + 14px);
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
     }
 
-    /* ── Header ── */
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex: 0 0 auto;
-    }
-
-    .brand { display: flex; flex-direction: column; gap: 2px; }
-
-    .brand .title {
-      font-size: 1.05rem;
-      font-weight: 800;
-      letter-spacing: 1px;
+    /* Gradient text */
+    .brand-title {
       background: linear-gradient(90deg, #fff, #ffd24a 120%);
-      -webkit-background-clip: text;
-      background-clip: text;
+      -webkit-background-clip: text; background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
-    .brand .sub {
-      font-size: 0.66rem;
-      color: var(--muted);
-      letter-spacing: 0.5px;
-    }
-
-    .reset-btn {
-      flex: 0 0 auto;
-      width: 38px; height: 38px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      font-size: 1.05rem;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: transform .12s, background .2s, color .2s;
-      backdrop-filter: blur(8px);
-    }
-    .reset-btn:active { transform: scale(0.9); background: var(--surface-2); color: var(--text); }
-
-    /* ── Scoreboard ── */
-    .scoreboard {
-      flex: 0 0 auto;
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-      margin-top: 16px;
-    }
-
-    .score-pill {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 10px 6px 9px;
-      text-align: center;
-      backdrop-filter: blur(10px);
-      position: relative;
-      overflow: hidden;
-    }
-    .score-pill::after {
-      content: '';
-      position: absolute; inset: 0 0 auto 0; height: 2px;
-      opacity: 0.85;
-    }
-    .score-pill.you::after  { background: var(--manusia); }
-    .score-pill.draw::after { background: var(--draw); }
-    .score-pill.cpu::after  { background: var(--lose); }
-
-    .score-pill .lbl {
-      font-size: 0.6rem;
-      text-transform: uppercase;
-      letter-spacing: 1.2px;
-      color: var(--muted);
-    }
-    .score-pill .num {
-      font-size: 1.5rem;
-      font-weight: 800;
-      line-height: 1.1;
-      font-variant-numeric: tabular-nums;
-      transition: transform .25s cubic-bezier(.34,1.56,.64,1);
-    }
-    .score-pill.you  .num { color: var(--manusia); }
-    .score-pill.draw .num { color: var(--text); }
-    .score-pill.cpu  .num { color: var(--lose); }
-    .num.bump { transform: scale(1.35); }
-
-    /* ── Stage (flex grow, centers content) ── */
-    .stage {
-      flex: 1 1 auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 0;
-      position: relative;
-      width: 100%;
-    }
-
-    /* Idle prompt + start */
-    .idle {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      width: 100%;
-      flex: 1 1 auto;
-      animation: fade-up .4s ease both;
-    }
-    .idle.hidden { display: none; }
-    .idle-center {
-      flex: 1 1 auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      width: 100%;
-    }
-
-    .guide { width: 100%; display: flex; justify-content: center; }
-    .cycle-svg { width: 100%; max-width: 300px; overflow: visible; }
-
-    .idle .lead {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.88rem;
-      line-height: 1.6;
-    }
-    .idle .lead b { color: var(--text); font-weight: 700; }
-
+    /* Start button */
     .start-btn {
-      border: none;
-      border-radius: 999px;
-      padding: 17px 52px;
-      font-family: inherit;
-      font-size: 1.1rem;
-      font-weight: 800;
-      letter-spacing: 2px;
-      color: #16100a;
       background: linear-gradient(135deg, #ffe08a, #ffc62e);
       box-shadow: 0 10px 30px -8px rgba(255,198,46,.6), inset 0 1px 0 rgba(255,255,255,.5);
-      cursor: pointer;
-      transition: transform .14s cubic-bezier(.34,1.56,.64,1), box-shadow .2s;
-      margin-bottom: 24px;
     }
     .start-btn:active { transform: scale(0.94); box-shadow: 0 6px 16px -8px rgba(255,198,46,.6); }
 
-    /* ── Timer ── */
-    .timer {
-      position: relative;
-      width: min(58vw, 230px);
-      aspect-ratio: 1;
-      display: grid;
-      place-items: center;
-      animation: pop-in .35s cubic-bezier(.34,1.56,.64,1) both;
-    }
-    .timer.hidden { display: none; }
+    /* Score bump */
+    .num.bump { transform: scale(1.35); }
+    .count.tick { animation: count-pulse .4s ease; }
 
-    .timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-    .timer .track { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 9; }
-    .timer .prog {
-      fill: none;
-      stroke: var(--ring-ok);
-      stroke-width: 9;
-      stroke-linecap: round;
-      stroke-dasharray: 1;
-      stroke-dashoffset: 0;
+    /* Timer SVG */
+    .prog {
+      fill: none; stroke: #2dd4bf; stroke-width: 9; stroke-linecap: round;
+      stroke-dasharray: 1; stroke-dashoffset: 0;
       filter: drop-shadow(0 0 6px rgba(45,212,191,.5));
       transition: stroke .3s, filter .3s;
     }
-    .timer .prog.urgent { stroke: var(--ring-bad); filter: drop-shadow(0 0 8px rgba(255,84,112,.6)); }
+    .prog.urgent { stroke: #ff5470; filter: drop-shadow(0 0 8px rgba(255,84,112,.6)); }
+    .count.urgent { color: #ff5470; }
 
-    .timer .count {
-      position: absolute;
-      font-size: clamp(3rem, 16vw, 4.6rem);
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      line-height: 1;
-      transition: color .3s, transform .15s;
-    }
-    .timer .count.urgent { color: var(--lose); }
-    .count.tick { animation: count-pulse .4s ease; }
+    /* Verdict colors */
+    .verdict.win  { color: #4ade80; text-shadow: 0 0 24px rgba(74,222,128,.25); }
+    .verdict.lose { color: #ff5470; }
+    .verdict.draw { color: #9aa3b8; }
 
-    .timer .hint {
-      position: absolute;
-      bottom: -2px;
-      font-size: 0.62rem;
-      letter-spacing: 2px;
-      color: var(--faint);
-      text-transform: uppercase;
-    }
+    /* Matchup side animations + colors */
+    .side.win  { animation: bounce-win .6s cubic-bezier(.34,1.56,.64,1) both; color: #4ade80; }
+    .side.lose { animation: shake-lose .5s ease both; opacity: .45; filter: grayscale(.4); }
+    .side.draw { animation: nudge .5s ease both; color: #9aa3b8; }
+    .beat.win  { color: #4ade80; }
+    .beat.lose { color: #ff5470; }
+    .beat.draw { color: #9aa3b8; }
 
-    /* ── Result panel ── */
-    .result {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      width: 100%;
-      animation: pop-in .4s cubic-bezier(.34,1.56,.64,1) both;
-    }
-    .result.hidden { display: none; }
-
-    .result .verdict {
-      font-size: 1.7rem;
-      font-weight: 800;
-      letter-spacing: .5px;
-    }
-    .result .verdict.win  { color: var(--win); text-shadow: 0 0 24px rgba(255,210,74,.35); }
-    .result .verdict.lose { color: var(--lose); }
-    .result .verdict.draw { color: var(--draw); }
-
-    .matchup {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 16px 24px;
-      backdrop-filter: blur(10px);
-    }
-    .matchup .side {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      will-change: transform;
-    }
-    .matchup .side .side-hand { width: 34px; height: 34px; }
-    .matchup .side .side-emj  { font-size: 2.4rem; line-height: 1; }
-    .matchup .side .side-lbl  { font-size: 0.62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
-    .matchup .side.win  { animation: bounce-win .6s cubic-bezier(.34,1.56,.64,1) both; color: var(--win); }
-    .matchup .side.lose { animation: shake-lose .5s ease both; opacity: .45; filter: grayscale(.4); }
-    .matchup .side.draw { animation: nudge .5s ease both; color: var(--draw); }
-    .matchup .beat {
-      font-size: 1.3rem;
-      font-weight: 800;
-    }
-    .matchup .beat.win  { color: var(--win); }
-    .matchup .beat.lose { color: var(--lose); }
-    .matchup .beat.draw { color: var(--muted); }
-
-    .reason {
-      font-size: 0.98rem;
-      color: var(--muted);
-      line-height: 1.55;
-      text-align: center;
-      white-space: pre-line;
-      max-width: 260px;
-    }
-    .reason b { color: var(--text); font-weight: 700; }
-
-    /* ── Choices ── */
-    .choices {
-      flex: 0 0 auto;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-top: 8px;
-    }
-    .choices.hidden { display: none; }
-
-    .choice {
-      position: relative;
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      background: var(--surface);
-      padding: 12px 6px 13px;
-      cursor: pointer;
-      color: var(--text);
-      font-family: inherit;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      overflow: hidden;
-      backdrop-filter: blur(10px);
-      transition: transform .14s cubic-bezier(.34,1.56,.64,1), border-color .2s, background .2s, opacity .25s;
-    }
+    /* Choice card CSS-variable glow system */
+    .choice { transition: transform .14s cubic-bezier(.34,1.56,.64,1), border-color .2s, background .2s, opacity .25s; }
     .choice::before {
-      content: '';
-      position: absolute; inset: 0;
+      content: ''; position: absolute; inset: 0;
       opacity: 0; transition: opacity .25s;
       background: radial-gradient(90% 70% at 50% 0%, var(--c) 0%, transparent 72%);
     }
-    .choice.gajah   { --c: rgba(255,122,69,.32); --glow: rgba(255,122,69,.45); --line: var(--gajah); }
-    .choice.manusia { --c: rgba(45,212,191,.32); --glow: rgba(45,212,191,.45); --line: var(--manusia); }
-    .choice.semut   { --c: rgba(163,230,53,.32); --glow: rgba(163,230,53,.45); --line: var(--semut); }
-
-    .choice:disabled { opacity: .32; cursor: default; }
-
-    .choice .hand-icon {
-      width: 52px;
-      height: 52px;
-      color: var(--text);
-      transition: transform .2s, color .2s;
-      filter: drop-shadow(0 4px 8px rgba(0,0,0,.4));
-    }
-    .choice .animal {
-      font-size: 0.82rem;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 3px;
-    }
-    .choice .animal .a-emj { font-size: 1rem; }
-    .choice .rom  { font-size: 0.58rem; color: var(--muted); letter-spacing: .3px; white-space: nowrap; }
-    .choices.armed .choice .animal { color: var(--line); }
-    .choices.armed .choice .hand-icon { color: var(--line); }
-
-    /* ── Armed: choices clearly tappable ── */
+    .choice.gajah   { --c: rgba(255,122,69,.32); --glow: rgba(255,122,69,.45); --line: #ff7a45; }
+    .choice.manusia { --c: rgba(45,212,191,.32);  --glow: rgba(45,212,191,.45);  --line: #2dd4bf; }
+    .choice.semut   { --c: rgba(163,230,53,.32);  --glow: rgba(163,230,53,.45);  --line: #a3e635; }
     .choices.armed .choice:not(:disabled) {
       border-color: var(--line);
       box-shadow: 0 10px 24px -12px var(--glow), inset 0 0 0 1px var(--c);
@@ -386,63 +111,51 @@
     .choices.armed .choice:not(:disabled)::before { opacity: 1; }
     .choices.armed .choice:nth-child(2) { animation-delay: .05s; }
     .choices.armed .choice:nth-child(3) { animation-delay: .1s; }
-    .choices.armed .choice .name { color: var(--line); }
-
-    /* press feedback */
-    .choice:active:not(:disabled) {
-      transform: scale(0.92);
-      background: var(--surface-2);
-    }
+    .choices.armed .choice .animal { color: var(--line); }
+    .choices.armed .choice .hand-icon { color: var(--line); }
+    .choice:active:not(:disabled) { transform: scale(0.92); }
     .choice:active:not(:disabled) .hand-icon { transform: scale(1.18); }
 
-    /* ── Animations ── */
-    @keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-    @keyframes pop-in  { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
-    @keyframes count-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
-    @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    /* Idle/timer/result entry animations */
+    .idle   { animation: fade-up .4s ease both; }
+    .timer  { animation: pop-in  .35s cubic-bezier(.34,1.56,.64,1) both; }
+    .result { animation: pop-in  .4s  cubic-bezier(.34,1.56,.64,1) both; }
 
-    @keyframes bounce-win {
-      0% { transform: scale(1); }
-      30% { transform: scale(1.55) translateY(-10px); }
-      55% { transform: scale(.92) translateY(3px); }
-      78% { transform: scale(1.18) translateY(-4px); }
-      100% { transform: scale(1); }
+    /* Keyframes */
+    @keyframes fade-up     { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+    @keyframes pop-in      { from { opacity:0; transform:scale(.85); } to { opacity:1; transform:scale(1); } }
+    @keyframes count-pulse { 0%{transform:scale(1);} 40%{transform:scale(1.18);} 100%{transform:scale(1);} }
+    @keyframes rise-in     { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+    @keyframes bounce-win  {
+      0%{transform:scale(1);} 30%{transform:scale(1.55) translateY(-10px);}
+      55%{transform:scale(.92) translateY(3px);} 78%{transform:scale(1.18) translateY(-4px);}
+      100%{transform:scale(1);}
     }
-    @keyframes shake-lose {
-      0% { transform: translateX(0); }
-      18% { transform: translateX(-7px) rotate(-10deg); }
-      38% { transform: translateX(7px) rotate(10deg); }
-      58% { transform: translateX(-5px) rotate(-6deg); }
-      78% { transform: translateX(4px) rotate(4deg); }
-      100% { transform: translateX(0) rotate(0); }
+    @keyframes shake-lose  {
+      0%{transform:translateX(0);} 18%{transform:translateX(-7px) rotate(-10deg);}
+      38%{transform:translateX(7px) rotate(10deg);} 58%{transform:translateX(-5px) rotate(-6deg);}
+      78%{transform:translateX(4px) rotate(4deg);} 100%{transform:translateX(0) rotate(0);}
     }
-    @keyframes nudge {
-      0%,100% { transform: translateY(0); }
-      50% { transform: translateY(-5px); }
-    }
+    @keyframes nudge { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-5px);} }
 
-    @media (prefers-reduced-motion: reduce) {
-      * { animation: none !important; transition: none !important; }
-    }
+    @media (prefers-reduced-motion: reduce) { *{animation:none !important; transition:none !important;} }
   </style>
 </head>
-<body>
-  <!-- Hand sign SVG sprite — Tabler Icons (MIT) -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<body class="h-full overflow-hidden overscroll-none text-white select-none font-sans" x-data="game()">
+
+  <!-- SVG sprite — Tabler Icons (MIT) -->
+  <svg width="0" height="0" class="absolute" aria-hidden="true">
     <defs>
-      <!-- 親指 / thumb up = ゾウ -->
       <symbol id="hand-thumb" viewBox="0 0 24 24">
         <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
           d="M7 11v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1za4 4 0 0 0 4-4V6a2 2 0 0 1 4 0v5h3a2 2 0 0 1 2 2l-1 5a2 3 0 0 1-2 2h-7a3 3 0 0 1-3-3"/>
       </symbol>
-      <!-- 人差し指 / index = ニンゲン -->
       <symbol id="hand-index" viewBox="0 0 24 24">
         <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
           <path d="M8 13V4.5a1.5 1.5 0 0 1 3 0V12m0-.5v-2a1.5 1.5 0 1 1 3 0V12m0-1.5a1.5 1.5 0 0 1 3 0V12"/>
           <path d="M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2h.208a6 6 0 0 1-5.012-2.7L7 19q-.468-.718-3.286-5.728a1.5 1.5 0 0 1 .536-2.022a1.87 1.87 0 0 1 2.28.28L8 13"/>
         </g>
       </symbol>
-      <!-- 小指 / pinky = アリ -->
       <symbol id="hand-pinky" viewBox="0 0 24 24">
         <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
           <path d="M8 13v-2.5a1.5 1.5 0 0 1 3 0V12m0-.5v-1a1.5 1.5 0 0 1 3 0V12"/>
@@ -453,322 +166,361 @@
     </defs>
   </svg>
 
-  <div class="app">
+  <!-- App shell -->
+  <div class="app-pad h-dvh max-w-[460px] mx-auto flex flex-col px-[18px] relative">
 
     <!-- Header -->
-    <div class="header">
-      <div class="brand">
-        <span class="title">✊ インドネシアじゃんけん</span>
-        <span class="sub">SUIT INDONESIA · ゾウ ニンゲン アリ</span>
+    <div class="flex items-center justify-between flex-none">
+      <div class="flex flex-col gap-0.5">
+        <span class="brand-title text-[1.05rem] font-extrabold tracking-wide">✊ インドネシアじゃんけん</span>
+        <span class="text-[0.66rem] text-draw tracking-[0.5px]">SUIT INDONESIA · ゾウ ニンゲン アリ</span>
       </div>
-      <button class="reset-btn" id="reset-btn" aria-label="リセット">↺</button>
+      <div class="flex gap-2 items-center">
+        <button
+          class="h-[38px] px-3.5 rounded-xl border border-white/10 bg-white/5 text-draw text-[0.72rem] font-extrabold tracking-widest cursor-pointer backdrop-blur-sm transition-all active:scale-90 active:bg-white/10 active:text-white"
+          @click="toggleLang()" x-text="t('lang_toggle')">EN</button>
+        <button
+          class="w-[38px] h-[38px] rounded-xl border border-white/10 bg-white/5 text-draw text-[1.05rem] grid place-items-center cursor-pointer backdrop-blur-sm transition-all active:scale-90 active:bg-white/10 active:text-white"
+          @click="resetAll()" aria-label="Reset">↺</button>
+      </div>
     </div>
 
-    <!-- Score -->
-    <div class="scoreboard">
-      <div class="score-pill you">
-        <div class="lbl">あなた</div>
-        <div class="num" id="score-you">0</div>
+    <!-- Scoreboard -->
+    <div class="flex-none grid grid-cols-3 gap-2 mt-4">
+      <div class="relative overflow-hidden bg-white/5 border border-white/10 rounded-2xl py-2.5 px-1.5 text-center backdrop-blur-lg">
+        <div class="absolute inset-x-0 top-0 h-0.5 bg-manusia opacity-85"></div>
+        <div class="text-[0.6rem] uppercase tracking-[1.2px] text-draw" x-text="t('score_you')">あなた</div>
+        <div class="num text-2xl font-extrabold leading-tight tabular-nums text-manusia transition-transform duration-300" id="score-you" x-text="scores.you">0</div>
       </div>
-      <div class="score-pill draw">
-        <div class="lbl">引き分け</div>
-        <div class="num" id="score-draw">0</div>
+      <div class="relative overflow-hidden bg-white/5 border border-white/10 rounded-2xl py-2.5 px-1.5 text-center backdrop-blur-lg">
+        <div class="absolute inset-x-0 top-0 h-0.5 bg-draw opacity-85"></div>
+        <div class="text-[0.6rem] uppercase tracking-[1.2px] text-draw" x-text="t('score_draw')">引き分け</div>
+        <div class="num text-2xl font-extrabold leading-tight tabular-nums transition-transform duration-300" id="score-draw" x-text="scores.draw">0</div>
       </div>
-      <div class="score-pill cpu">
-        <div class="lbl">CPU</div>
-        <div class="num" id="score-cpu">0</div>
+      <div class="relative overflow-hidden bg-white/5 border border-white/10 rounded-2xl py-2.5 px-1.5 text-center backdrop-blur-lg">
+        <div class="absolute inset-x-0 top-0 h-0.5 bg-lose opacity-85"></div>
+        <div class="text-[0.6rem] uppercase tracking-[1.2px] text-draw">CPU</div>
+        <div class="num text-2xl font-extrabold leading-tight tabular-nums text-lose transition-transform duration-300" id="score-cpu" x-text="scores.cpu">0</div>
       </div>
     </div>
 
     <!-- Stage -->
-    <div class="stage">
+    <div class="flex-1 flex flex-col items-center justify-center gap-2 min-h-0 relative w-full">
 
       <!-- Idle -->
-      <div class="idle" id="idle">
-        <div class="idle-center">
-          <div class="lead">5秒以内に手を選べ。<br>選ばなければ <b>負け</b>。</div>
-          <div class="guide">
-          <svg class="cycle-svg" viewBox="0 0 280 270" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
-                <path d="M0,0 L0,7 L7,3.5 z" fill="#9aa3b8"/>
-              </marker>
-            </defs>
-            <!-- arrows: gajah→manusia, manusia→semut, semut→gajah -->
-            <line x1="158" y1="79" x2="222" y2="162" stroke="#9aa3b8" stroke-width="1.5" marker-end="url(#arr)"/>
-            <line x1="210" y1="185" x2="70"  y2="185" stroke="#9aa3b8" stroke-width="1.5" marker-end="url(#arr)"/>
-            <line x1="58"  y1="162" x2="122" y2="79"  stroke="#9aa3b8" stroke-width="1.5" marker-end="url(#arr)"/>
-            <!-- かつ labels -->
-            <rect x="177" y="107" width="22" height="13" rx="3" fill="var(--bg0)" opacity=".85"/>
-            <text x="188" y="118" text-anchor="middle" fill="#9aa3b8" font-size="9" font-weight="700" font-family="inherit">かつ</text>
-            <rect x="129" y="172" width="22" height="13" rx="3" fill="var(--bg0)" opacity=".85"/>
-            <text x="140" y="183" text-anchor="middle" fill="#9aa3b8" font-size="9" font-weight="700" font-family="inherit">かつ</text>
-            <rect x="70"  y="107" width="22" height="13" rx="3" fill="var(--bg0)" opacity=".85"/>
-            <text x="81"  y="118" text-anchor="middle" fill="#9aa3b8" font-size="9" font-weight="700" font-family="inherit">かつ</text>
-            <!-- gajah (top) -->
-            <circle cx="140" cy="55" r="30" fill="rgba(255,122,69,.15)" stroke="var(--gajah)" stroke-width="1.5"/>
-            <use href="#hand-thumb"  x="126" y="41" width="28" height="28" style="color:var(--gajah)"/>
-            <text x="140" y="103" text-anchor="middle" fill="var(--gajah)"   font-size="11" font-weight="700" font-family="inherit">🐘 ゾウ</text>
-            <text x="140" y="117" text-anchor="middle" fill="var(--gajah)"   font-size="9"  font-weight="400" font-family="inherit" opacity=".7">親指</text>
-            <!-- manusia (bottom-right) -->
-            <circle cx="240" cy="185" r="30" fill="rgba(45,212,191,.15)"  stroke="var(--manusia)" stroke-width="1.5"/>
-            <use href="#hand-index" x="226" y="171" width="28" height="28" style="color:var(--manusia)"/>
-            <text x="240" y="233" text-anchor="middle" fill="var(--manusia)" font-size="11" font-weight="700" font-family="inherit">🧍 ニンゲン</text>
-            <text x="240" y="247" text-anchor="middle" fill="var(--manusia)" font-size="9"  font-weight="400" font-family="inherit" opacity=".7">人差し指</text>
-            <!-- semut (bottom-left) -->
-            <circle cx="40"  cy="185" r="30" fill="rgba(163,230,53,.15)"  stroke="var(--semut)"   stroke-width="1.5"/>
-            <use href="#hand-pinky" x="26"  y="171" width="28" height="28" style="color:var(--semut)"/>
-            <text x="40"  y="233" text-anchor="middle" fill="var(--semut)"   font-size="11" font-weight="700" font-family="inherit">🐜 アリ</text>
-            <text x="40"  y="247" text-anchor="middle" fill="var(--semut)"   font-size="9"  font-weight="400" font-family="inherit" opacity=".7">小指</text>
-          </svg>
+      <div class="idle flex flex-col items-center w-full flex-1" x-show="view === 'idle'">
+        <div class="flex-1 flex flex-col items-center justify-center gap-[18px] w-full">
+          <div class="text-center text-draw text-[0.88rem] leading-relaxed [&_b]:text-white [&_b]:font-bold"
+               x-html="t('lead')">5秒以内に手を選べ。<br>選ばなければ <b>負け</b>。</div>
+          <!-- Cycle diagram -->
+          <div class="w-full flex justify-center">
+            <svg class="w-full max-w-[300px] overflow-visible" viewBox="0 0 280 270" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+                  <path d="M0,0 L0,7 L7,3.5 z" fill="#9aa3b8"/>
+                </marker>
+              </defs>
+              <line x1="158" y1="79"  x2="222" y2="162" stroke="#9aa3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+              <line x1="210" y1="185" x2="70"  y2="185" stroke="#9aa3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+              <line x1="58"  y1="162" x2="122" y2="79"  stroke="#9aa3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+              <rect x="173" y="107" width="30" height="13" rx="3" fill="#0b0b14" opacity=".85"/>
+              <text x="188" y="118" text-anchor="middle" fill="#9aa3b8" font-size="9" font-weight="700" font-family="inherit" x-text="t('cycle_beats')">かつ</text>
+              <rect x="125" y="172" width="30" height="13" rx="3" fill="#0b0b14" opacity=".85"/>
+              <text x="140" y="183" text-anchor="middle" fill="#9aa3b8" font-size="9" font-weight="700" font-family="inherit" x-text="t('cycle_beats')">かつ</text>
+              <rect x="66"  y="107" width="30" height="13" rx="3" fill="#0b0b14" opacity=".85"/>
+              <text x="81"  y="118" text-anchor="middle" fill="#9aa3b8" font-size="9" font-weight="700" font-family="inherit" x-text="t('cycle_beats')">かつ</text>
+              <!-- gajah -->
+              <circle cx="140" cy="55" r="30" fill="rgba(255,122,69,.15)" stroke="#ff7a45" stroke-width="1.5"/>
+              <use href="#hand-thumb" x="126" y="41" width="28" height="28" style="color:#ff7a45"/>
+              <text x="140" y="103" text-anchor="middle" fill="#ff7a45" font-size="11" font-weight="700" font-family="inherit" x-text="t('cycle_gajah')">🐘 ゾウ</text>
+              <text x="140" y="117" text-anchor="middle" fill="#ff7a45" font-size="9" font-family="inherit" opacity=".7" x-text="t('finger_gajah')">親指</text>
+              <!-- manusia -->
+              <circle cx="240" cy="185" r="30" fill="rgba(45,212,191,.15)" stroke="#2dd4bf" stroke-width="1.5"/>
+              <use href="#hand-index" x="226" y="171" width="28" height="28" style="color:#2dd4bf"/>
+              <text x="240" y="233" text-anchor="middle" fill="#2dd4bf" font-size="11" font-weight="700" font-family="inherit" x-text="t('cycle_manusia')">🧍 ニンゲン</text>
+              <text x="240" y="247" text-anchor="middle" fill="#2dd4bf" font-size="9" font-family="inherit" opacity=".7" x-text="t('finger_manusia')">人差し指</text>
+              <!-- semut -->
+              <circle cx="40" cy="185" r="30" fill="rgba(163,230,53,.15)" stroke="#a3e635" stroke-width="1.5"/>
+              <use href="#hand-pinky" x="26" y="171" width="28" height="28" style="color:#a3e635"/>
+              <text x="40" y="233" text-anchor="middle" fill="#a3e635" font-size="11" font-weight="700" font-family="inherit" x-text="t('cycle_semut')">🐜 アリ</text>
+              <text x="40" y="247" text-anchor="middle" fill="#a3e635" font-size="9" font-family="inherit" opacity=".7" x-text="t('finger_semut')">小指</text>
+            </svg>
           </div>
         </div>
-        <button class="start-btn" id="start-btn">▶ スタート</button>
+        <button class="start-btn rounded-full px-[52px] py-[17px] font-extrabold text-[1.1rem] tracking-[2px] text-[#16100a] cursor-pointer mb-6 transition-all"
+                @click="beginGame()" x-text="t('start')">▶ スタート</button>
       </div>
 
       <!-- Timer -->
-      <div class="timer hidden" id="timer">
-        <svg viewBox="0 0 100 100">
-          <circle class="track" cx="50" cy="50" r="44"/>
+      <div class="timer relative aspect-square grid place-items-center" style="width:min(58vw,230px)"
+           x-show="view === 'timer'" x-cloak>
+        <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+          <circle class="fill-none stroke-white/10" cx="50" cy="50" r="44" stroke-width="9"/>
           <circle class="prog" id="prog" cx="50" cy="50" r="44"/>
         </svg>
-        <div class="count" id="count">5</div>
-        <div class="hint">えらべ！</div>
+        <div class="count absolute font-extrabold tabular-nums leading-none transition-all"
+             style="font-size:clamp(3rem,16vw,4.6rem)" id="count" x-text="countdown">5</div>
+        <div class="absolute bottom-[-2px] text-[0.62rem] tracking-[2px] text-white/35 uppercase"
+             x-text="t('hint')">えらべ！</div>
       </div>
 
       <!-- Result -->
-      <div class="result hidden" id="result">
-        <div class="verdict" id="verdict"></div>
-        <div class="matchup" id="matchup"></div>
-        <div class="reason"  id="reason"></div>
-        <button class="start-btn" id="again-btn">▶ もう一回</button>
+      <div class="result flex flex-col items-center gap-3.5 w-full" x-show="view === 'result'" x-cloak>
+        <div :class="verdictCls" class="text-[1.7rem] font-extrabold tracking-[0.5px]" x-text="verdict"></div>
+        <div class="matchup flex items-center gap-4 bg-white/5 border border-white/10 rounded-[22px] py-4 px-6 backdrop-blur-lg"
+             x-html="matchupHtml"></div>
+        <div class="text-[0.98rem] text-draw leading-[1.55] text-center whitespace-pre-line max-w-[260px] [&_b]:text-white [&_b]:font-bold"
+             x-html="reason"></div>
+        <button class="start-btn rounded-full px-[52px] py-[17px] font-extrabold text-[1.1rem] tracking-[2px] text-[#16100a] cursor-pointer mb-6 transition-all"
+                @click="showIdle()" x-text="t('again')">▶ もう一回</button>
       </div>
 
     </div>
 
     <!-- Choices -->
-    <div class="choices" id="choices">
-      <button class="choice gajah" data-key="gajah" disabled>
-        <svg class="hand-icon"><use href="#hand-thumb"/></svg>
-        <span class="animal"><span class="a-emj">🐘</span> ゾウ</span>
-        <span class="rom">親指 · Gajah</span>
+    <div class="choices flex-none grid grid-cols-3 gap-3 mt-2"
+         x-show="view === 'timer'" :class="{'armed': accepting}" x-cloak>
+      <button class="choice gajah relative border border-white/10 rounded-[22px] bg-white/5 py-3 px-1.5 cursor-pointer flex flex-col items-center gap-1.5 overflow-hidden backdrop-blur-lg disabled:opacity-30 disabled:cursor-default"
+              @click="pick('gajah')" :disabled="!accepting">
+        <svg class="hand-icon w-[52px] h-[52px] text-white transition-all drop-shadow-lg"><use href="#hand-thumb"/></svg>
+        <span class="animal text-[0.82rem] font-extrabold flex items-center gap-0.5">
+          <span class="text-[1rem]">🐘</span>
+          <span x-text="t('name_gajah')">ゾウ</span>
+        </span>
+        <span class="text-[0.58rem] text-draw tracking-[0.3px] whitespace-nowrap" x-text="t('rom_gajah')">親指 · Gajah</span>
       </button>
-      <button class="choice manusia" data-key="manusia" disabled>
-        <svg class="hand-icon"><use href="#hand-index"/></svg>
-        <span class="animal"><span class="a-emj">🧍</span> ニンゲン</span>
-        <span class="rom">人差し指 · Manusia</span>
+      <button class="choice manusia relative border border-white/10 rounded-[22px] bg-white/5 py-3 px-1.5 cursor-pointer flex flex-col items-center gap-1.5 overflow-hidden backdrop-blur-lg disabled:opacity-30 disabled:cursor-default"
+              @click="pick('manusia')" :disabled="!accepting">
+        <svg class="hand-icon w-[52px] h-[52px] text-white transition-all drop-shadow-lg"><use href="#hand-index"/></svg>
+        <span class="animal text-[0.82rem] font-extrabold flex items-center gap-0.5">
+          <span class="text-[1rem]">🧍</span>
+          <span x-text="t('name_manusia')">ニンゲン</span>
+        </span>
+        <span class="text-[0.58rem] text-draw tracking-[0.3px] whitespace-nowrap" x-text="t('rom_manusia')">人差し指 · Manusia</span>
       </button>
-      <button class="choice semut" data-key="semut" disabled>
-        <svg class="hand-icon"><use href="#hand-pinky"/></svg>
-        <span class="animal"><span class="a-emj">🐜</span> アリ</span>
-        <span class="rom">小指 · Semut</span>
+      <button class="choice semut relative border border-white/10 rounded-[22px] bg-white/5 py-3 px-1.5 cursor-pointer flex flex-col items-center gap-1.5 overflow-hidden backdrop-blur-lg disabled:opacity-30 disabled:cursor-default"
+              @click="pick('semut')" :disabled="!accepting">
+        <svg class="hand-icon w-[52px] h-[52px] text-white transition-all drop-shadow-lg"><use href="#hand-pinky"/></svg>
+        <span class="animal text-[0.82rem] font-extrabold flex items-center gap-0.5">
+          <span class="text-[1rem]">🐜</span>
+          <span x-text="t('name_semut')">アリ</span>
+        </span>
+        <span class="text-[0.58rem] text-draw tracking-[0.3px] whitespace-nowrap" x-text="t('rom_semut')">小指 · Semut</span>
       </button>
     </div>
 
   </div>
 
   <script>
+  function game() {
+    const I18N = {
+      ja: {
+        lang_toggle: 'EN',
+        lead: '5秒以内に手を選べ。<br>選ばなければ <b>負け</b>。',
+        start: '▶ スタート',
+        again: '▶ もう一回',
+        hint: 'えらべ！',
+        score_you: 'あなた',
+        score_draw: '引き分け',
+        verdict_win: '🎉 あなたの勝ち',
+        verdict_lose: '💀 あなたの負け',
+        verdict_draw: '🤝 引き分け',
+        verdict_timeout: '⏰ 時間切れ',
+        reason_draw: '<b>同じ手</b>。もう一回！',
+        reason_timeout: '時間内に<b>選ばなかった</b>。',
+        you_lbl: 'あなた',
+        cycle_gajah: '🐘 ゾウ',     cycle_manusia: '🧍 ニンゲン', cycle_semut: '🐜 アリ',
+        finger_gajah: '親指',        finger_manusia: '人差し指',    finger_semut: '小指',
+        cycle_beats: 'かつ',
+        name_gajah: 'ゾウ',          name_manusia: 'ニンゲン',      name_semut: 'アリ',
+        rom_gajah: '親指 · Gajah',   rom_manusia: '人差し指 · Manusia', rom_semut: '小指 · Semut',
+        reasons: {
+          'gajah-manusia': '🐘 ゾウは <b>ニンゲン</b> を\n踏みつぶす',
+          'manusia-semut': '🧍 ニンゲンは <b>アリ</b> を\n踏みつぶす',
+          'semut-gajah':   '🐜 アリは <b>ゾウ</b> の\n耳の中に入る',
+        },
+      },
+      en: {
+        lang_toggle: '日本語',
+        lead: 'Choose within 5 seconds<br>or you <b>lose</b>.',
+        start: '▶ Start',
+        again: '▶ Play Again',
+        hint: 'Choose!',
+        score_you: 'You',
+        score_draw: 'Draw',
+        verdict_win: '🎉 You Win!',
+        verdict_lose: '💀 You Lose!',
+        verdict_draw: '🤝 Draw',
+        verdict_timeout: '⏰ Time\'s Up',
+        reason_draw: '<b>Same hand</b>. Try again!',
+        reason_timeout: 'You didn\'t <b>choose in time</b>.',
+        you_lbl: 'You',
+        cycle_gajah: '🐘 Elephant', cycle_manusia: '🧍 Human',    cycle_semut: '🐜 Ant',
+        finger_gajah: 'Thumb',      finger_manusia: 'Index',       finger_semut: 'Pinky',
+        cycle_beats: 'beats',
+        name_gajah: 'Elephant',     name_manusia: 'Human',         name_semut: 'Ant',
+        rom_gajah: 'Thumb · Gajah', rom_manusia: 'Index · Manusia', rom_semut: 'Pinky · Semut',
+        reasons: {
+          'gajah-manusia': '🐘 Elephant <b>tramples</b>\nthe Human',
+          'manusia-semut': '🧍 Human <b>steps on</b>\nthe Ant',
+          'semut-gajah':   '🐜 Ant <b>crawls into</b>\nElephant\'s ear',
+        },
+      },
+    };
+
     const DATA = {
-      gajah:   { emoji: '🐘', name: 'ゾウ',    beats: 'manusia', hand: '#hand-thumb' },
-      manusia: { emoji: '🧍', name: 'ニンゲン', beats: 'semut',   hand: '#hand-index' },
-      semut:   { emoji: '🐜', name: 'アリ',     beats: 'gajah',   hand: '#hand-pinky' },
+      gajah:   { emoji: '🐘', beats: 'manusia', hand: '#hand-thumb' },
+      manusia: { emoji: '🧍', beats: 'semut',   hand: '#hand-index' },
+      semut:   { emoji: '🐜', beats: 'gajah',   hand: '#hand-pinky' },
     };
+    const KEYS = ['gajah', 'manusia', 'semut'];
+    const DURATION = 5000, TICK = 50, R = 44, CIRCUMF = 2 * Math.PI * R;
 
-    // build a hand-icon + animal-emoji side for the matchup
-    function side(key, cls, lbl) {
-      return `<span class="side ${cls}">` +
-               `<svg class="side-hand"><use href="${DATA[key].hand}"/></svg>` +
-               `<span class="side-emj">${DATA[key].emoji}</span>` +
-               (lbl ? `<span class="side-lbl">${lbl}</span>` : '') +
-             `</span>`;
-    }
+    return {
+      lang: 'ja',
+      view: 'idle',
+      scores: { you: 0, draw: 0, cpu: 0 },
+      accepting: false,
+      countdown: 5,
+      verdict: '',
+      verdictCls: 'verdict',
+      matchupHtml: '',
+      reason: '',
+      _lastRender: null,
+      _timerId: null,
+      _elapsed: 0,
+      _lastSec: 5,
 
-    // winner-loser
-    const REASONS = {
-      'gajah-manusia': '🐘 ゾウは <b>ニンゲン</b> を\n踏みつぶす',
-      'manusia-semut': '🧍 ニンゲンは <b>アリ</b> を\n踏みつぶす',
-      'semut-gajah':   '🐜 アリは <b>ゾウ</b> の\n耳の中に入る',
+      init() {
+        const prog = document.getElementById('prog');
+        if (prog) prog.style.strokeDasharray = CIRCUMF;
+        this.$watch('lang', () => {
+          if (this._lastRender && this.view === 'result') {
+            const { outcome, winnerKey, loserKey, userKey, cpuKey } = this._lastRender;
+            this._render(outcome, winnerKey, loserKey, userKey, cpuKey);
+          }
+        });
+      },
+
+      t(key) { return I18N[this.lang][key]; },
+      toggleLang() { this.lang = this.lang === 'ja' ? 'en' : 'ja'; },
+      beginGame() { this._startRound(); },
+
+      _startRound() {
+        this._elapsed = 0;
+        this._lastSec = DURATION / 1000;
+        this.countdown = this._lastSec;
+        this.accepting = false;
+        this.view = 'timer';
+        const prog = document.getElementById('prog');
+        const countEl = document.getElementById('count');
+        if (prog) { prog.classList.remove('urgent'); prog.style.strokeDashoffset = 0; }
+        if (countEl) countEl.classList.remove('urgent', 'tick');
+        clearInterval(this._timerId);
+        this._timerId = setInterval(() => this._tick(), TICK);
+        this.accepting = true;
+      },
+
+      _tick() {
+        this._elapsed += TICK;
+        const frac = Math.min(this._elapsed / DURATION, 1);
+        const prog = document.getElementById('prog');
+        const countEl = document.getElementById('count');
+        if (prog) prog.style.strokeDashoffset = (CIRCUMF * frac).toFixed(2);
+        const remaining = Math.max(0, Math.ceil((DURATION - this._elapsed) / 1000));
+        if (remaining !== this._lastSec && remaining > 0) {
+          this._lastSec = remaining;
+          this.countdown = remaining;
+          if (countEl) { countEl.classList.remove('tick'); void countEl.offsetWidth; countEl.classList.add('tick'); }
+          if (remaining === 1) this._vibrate(15);
+        }
+        const urgent = remaining <= 1;
+        if (prog) prog.classList.toggle('urgent', urgent);
+        if (countEl) countEl.classList.toggle('urgent', urgent);
+        if (this._elapsed >= DURATION) { clearInterval(this._timerId); this._timerId = null; this._onTimeout(); }
+      },
+
+      _stopTimer() { clearInterval(this._timerId); this._timerId = null; this.accepting = false; },
+
+      _onTimeout() {
+        this._stopTimer();
+        const cpu = KEYS[Math.floor(Math.random() * 3)];
+        this.scores.cpu++; this._bumpScore('cpu'); this._vibrate([20, 40, 20]);
+        this._render('timeout', null, null, null, cpu);
+      },
+
+      pick(choice) {
+        if (!this.accepting) return;
+        this._stopTimer();
+        const cpu = KEYS[Math.floor(Math.random() * 3)];
+        const p = DATA[choice];
+        let outcome, winnerKey = null, loserKey = null;
+        if (choice === cpu) {
+          outcome = 'draw'; this.scores.draw++; this._bumpScore('draw'); this._vibrate(20);
+        } else if (p.beats === cpu) {
+          outcome = 'win'; winnerKey = choice; loserKey = cpu; this.scores.you++; this._bumpScore('you'); this._vibrate([10, 30, 10]);
+        } else {
+          outcome = 'lose'; winnerKey = cpu; loserKey = choice; this.scores.cpu++; this._bumpScore('cpu'); this._vibrate(40);
+        }
+        this._render(outcome, winnerKey, loserKey, choice, cpu);
+      },
+
+      _render(outcome, winnerKey, loserKey, userKey, cpuKey) {
+        this._lastRender = { outcome, winnerKey, loserKey, userKey, cpuKey };
+        const vmap = {
+          win: this.t('verdict_win'), lose: this.t('verdict_lose'),
+          draw: this.t('verdict_draw'), timeout: this.t('verdict_timeout'),
+        };
+        this.verdict = vmap[outcome];
+        this.verdictCls = 'verdict ' + (outcome === 'timeout' ? 'lose' : outcome);
+        const youLbl = this.t('you_lbl');
+        if (outcome === 'draw') {
+          this.matchupHtml = this._side(userKey, 'draw', youLbl) + `<span class="beat draw text-[1.3rem] font-extrabold">＝</span>` + this._side(cpuKey, 'draw', 'CPU');
+          this.reason = this.t('reason_draw');
+        } else if (outcome === 'timeout') {
+          this.matchupHtml = `<span class="side lose flex flex-col items-center gap-1"><span class="text-[2.4rem] leading-none">⌛</span><span class="text-[0.62rem] font-bold tracking-[0.06em] uppercase opacity-70">${youLbl}</span></span>` +
+            `<span class="beat lose text-[1.3rem] font-extrabold">&lt;</span>` + this._side(cpuKey, 'win', 'CPU');
+          this.reason = this.t('reason_timeout');
+        } else if (outcome === 'win') {
+          this.matchupHtml = this._side(winnerKey, 'win', youLbl) + `<span class="beat win text-[1.3rem] font-extrabold">&gt;</span>` + this._side(loserKey, 'lose', 'CPU');
+          this.reason = I18N[this.lang].reasons[`${winnerKey}-${loserKey}`] || '';
+        } else {
+          this.matchupHtml = this._side(loserKey, 'lose', youLbl) + `<span class="beat lose text-[1.3rem] font-extrabold">&lt;</span>` + this._side(winnerKey, 'win', 'CPU');
+          this.reason = I18N[this.lang].reasons[`${winnerKey}-${loserKey}`] || '';
+        }
+        this.view = 'result';
+      },
+
+      _side(key, cls, lbl) {
+        const d = DATA[key];
+        return `<span class="side ${cls} flex flex-col items-center gap-1 will-change-transform">` +
+          `<svg class="w-[34px] h-[34px]"><use href="${d.hand}"/></svg>` +
+          `<span class="text-[2.4rem] leading-none">${d.emoji}</span>` +
+          (lbl ? `<span class="text-[0.62rem] font-bold tracking-[0.06em] uppercase opacity-70">${lbl}</span>` : '') +
+          `</span>`;
+      },
+
+      showIdle() { this._stopTimer(); this.view = 'idle'; },
+
+      resetAll() {
+        this._stopTimer();
+        this.scores = { you: 0, draw: 0, cpu: 0 };
+        ['you', 'draw', 'cpu'].forEach(w => { const el = document.getElementById('score-' + w); if (el) el.classList.remove('bump'); });
+        this.view = 'idle';
+        this._vibrate(10);
+      },
+
+      _bumpScore(which) {
+        this.$nextTick(() => {
+          const el = document.getElementById('score-' + which);
+          if (!el) return;
+          el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+        });
+      },
+
+      _vibrate(pattern) { if (navigator.vibrate) navigator.vibrate(pattern); },
     };
-
-    const KEYS       = ['gajah', 'manusia', 'semut'];
-    const DURATION   = 5000;
-    const TICK       = 50;
-    const R          = 44;
-    const CIRCUMF    = 2 * Math.PI * R;   // ≈ 276.46
-
-    let scores    = { you: 0, draw: 0, cpu: 0 };
-    let timerId   = null;
-    let nextId    = null;
-    let elapsed   = 0;
-    let lastSec   = DURATION / 1000;
-    let accepting = false;
-
-    const $ = (id) => document.getElementById(id);
-    const idle      = $('idle');
-    const timer     = $('timer');
-    const result    = $('result');
-    const prog      = $('prog');
-    const count     = $('count');
-    const verdict   = $('verdict');
-    const matchup   = $('matchup');
-    const reason    = $('reason');
-    const choicesEl = $('choices');
-    const choiceBtns= [...document.querySelectorAll('.choice')];
-
-    prog.style.strokeDasharray = CIRCUMF;
-
-    function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
-
-    function setArmed(on) {
-      accepting = on;
-      choiceBtns.forEach(b => b.disabled = !on);
-      choicesEl.classList.toggle('armed', on);
-    }
-
-    function showView(view) {
-      idle.classList.toggle('hidden', view !== 'idle');
-      timer.classList.toggle('hidden', view !== 'timer');
-      result.classList.toggle('hidden', view !== 'result');
-      choicesEl.classList.toggle('hidden', view !== 'timer');
-    }
-
-    function beginGame() {
-      clearTimeout(nextId);
-      startRound();
-    }
-
-    function startRound() {
-      elapsed = 0;
-      lastSec = DURATION / 1000;
-      showView('timer');
-      prog.classList.remove('urgent');
-      prog.style.strokeDashoffset = 0;
-      count.classList.remove('urgent');
-      count.textContent = lastSec;
-      setArmed(true);
-      clearInterval(timerId);
-      timerId = setInterval(tick, TICK);
-    }
-
-    function tick() {
-      elapsed += TICK;
-      const frac = Math.min(elapsed / DURATION, 1);
-      prog.style.strokeDashoffset = (CIRCUMF * frac).toFixed(2);
-
-      const remaining = Math.max(0, Math.ceil((DURATION - elapsed) / 1000));
-      if (remaining !== lastSec && remaining > 0) {
-        lastSec = remaining;
-        count.textContent = remaining;
-        count.classList.remove('tick'); void count.offsetWidth; count.classList.add('tick');
-        if (remaining === 1) vibrate(15);
-      }
-      const urgent = remaining <= 1;
-      prog.classList.toggle('urgent', urgent);
-      count.classList.toggle('urgent', urgent);
-
-      if (elapsed >= DURATION) {
-        clearInterval(timerId); timerId = null;
-        onTimeout();
-      }
-    }
-
-    function stopTimer() {
-      clearInterval(timerId); timerId = null;
-      setArmed(false);
-    }
-
-    function bumpScore(which) {
-      const el = $('score-' + which);
-      el.textContent = scores[which];
-      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
-    }
-
-    function render(outcome, winnerKey, loserKey, drawKey, cpuKey) {
-      const verdicts = {
-        win:     '🎉 あなたの勝ち',
-        lose:    '💀 あなたの負け',
-        draw:    '🤝 引き分け',
-        timeout: '⏰ 時間切れ',
-      };
-      verdict.textContent = verdicts[outcome];
-      verdict.className = 'verdict ' + (outcome === 'timeout' ? 'lose' : outcome);
-
-      if (outcome === 'draw') {
-        matchup.innerHTML =
-          side(drawKey, 'draw', 'あなた') +
-          `<span class="beat draw">＝</span>` +
-          side(cpuKey, 'draw', 'CPU');
-        reason.innerHTML = '<b>同じ手</b>。もう一回！';
-      } else if (outcome === 'timeout') {
-        matchup.innerHTML =
-          `<span class="side lose"><span class="side-emj">⌛</span><span class="side-lbl">あなた</span></span>` +
-          `<span class="beat lose">&lt;</span>` +
-          side(cpuKey, 'win', 'CPU');
-        reason.innerHTML = '時間内に<b>選ばなかった</b>。';
-      } else if (outcome === 'win') {
-        matchup.innerHTML =
-          side(winnerKey, 'win', 'あなた') +
-          `<span class="beat win">&gt;</span>` +
-          side(loserKey, 'lose', 'CPU');
-        reason.innerHTML = REASONS[`${winnerKey}-${loserKey}`] || '';
-      } else {
-        matchup.innerHTML =
-          side(loserKey, 'lose', 'あなた') +
-          `<span class="beat lose">&lt;</span>` +
-          side(winnerKey, 'win', 'CPU');
-        reason.innerHTML = REASONS[`${winnerKey}-${loserKey}`] || '';
-      }
-
-      showView('result');
-    }
-
-    function onTimeout() {
-      setArmed(false);
-      const cpu = KEYS[Math.floor(Math.random() * 3)];
-      scores.cpu++;
-      bumpScore('cpu');
-      vibrate([20, 40, 20]);
-      render('timeout', null, null, null, cpu);
-    }
-
-    function pick(choice) {
-      if (!accepting) return;
-      stopTimer();
-      const cpu = KEYS[Math.floor(Math.random() * 3)];
-      const p = DATA[choice], c = DATA[cpu];
-
-      let outcome, winnerKey = null, loserKey = null;
-      if (choice === cpu) {
-        outcome = 'draw'; scores.draw++; bumpScore('draw'); vibrate(20);
-      } else if (p.beats === cpu) {
-        outcome = 'win'; winnerKey = choice; loserKey = cpu; scores.you++; bumpScore('you'); vibrate([10, 30, 10]);
-      } else {
-        outcome = 'lose'; winnerKey = cpu; loserKey = choice; scores.cpu++; bumpScore('cpu'); vibrate(40);
-      }
-      render(outcome, winnerKey, loserKey, choice, cpu);
-    }
-
-    function showIdle() {
-      stopTimer();
-      showView('idle');
-    }
-
-    function resetAll() {
-      clearTimeout(nextId);
-      stopTimer();
-      scores = { you: 0, draw: 0, cpu: 0 };
-      ['you', 'draw', 'cpu'].forEach(w => $('score-' + w).textContent = '0');
-      showView('idle');
-      vibrate(10);
-    }
-
-    // ── Events ──
-    $('start-btn').addEventListener('click', beginGame);
-    $('again-btn').addEventListener('click', showIdle);
-    $('reset-btn').addEventListener('click', resetAll);
-    choiceBtns.forEach(b => b.addEventListener('click', () => pick(b.dataset.key)));
-
-    showView('idle');
+  }
   </script>
 </body>
 </html>
