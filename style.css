@@ -1,0 +1,139 @@
+/* ── Body background ── */
+body {
+  background:
+    radial-gradient(120% 80% at 50% -10%, #1d1d3d 0%, transparent 55%),
+    radial-gradient(100% 60% at 50% 110%, #1a1030 0%, transparent 50%),
+    linear-gradient(180deg, #14142a 0%, #0b0b14 100%);
+  background-attachment: fixed;
+}
+
+/* ── Alpine cloak ── */
+[x-cloak] { display: none !important; }
+
+/* ── Safe-area padding (env() not supported in Tailwind) ── */
+.app-pad {
+  padding-top:    calc(env(safe-area-inset-top,    0px) + 14px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+}
+
+/* ── Gradient text (easier than arbitrary Tailwind bg-clip) ── */
+.brand-title {
+  background: linear-gradient(90deg, #fff, #ffd24a 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ── Start / Again button ── */
+.start-btn {
+  background: linear-gradient(135deg, #ffe08a, #ffc62e);
+  box-shadow: 0 10px 30px -8px rgba(255,198,46,.6), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.start-btn:active {
+  transform: scale(0.94);
+  box-shadow: 0 6px 16px -8px rgba(255,198,46,.6);
+}
+
+/* ── Score bump animation ── */
+.num.bump { transform: scale(1.35); }
+.count.tick { animation: count-pulse .4s ease; }
+
+/* ── Timer SVG (stroke-* not in Tailwind) ── */
+.prog {
+  fill: none;
+  stroke: #2dd4bf;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 6px rgba(45,212,191,.5));
+  transition: stroke .3s, filter .3s;
+}
+.prog.urgent { stroke: #ff5470; filter: drop-shadow(0 0 8px rgba(255,84,112,.6)); }
+.count.urgent { color: #ff5470; }
+
+/* ── Verdict colors ── */
+.verdict.win  { color: #4ade80; text-shadow: 0 0 24px rgba(74,222,128,.25); }
+.verdict.lose { color: #ff5470; }
+.verdict.draw { color: #9aa3b8; }
+
+/* ── Matchup side animations ── */
+.side.win  { animation: bounce-win .6s cubic-bezier(.34,1.56,.64,1) both; color: #4ade80; }
+.side.lose { animation: shake-lose .5s ease both; opacity: .45; filter: grayscale(.4); }
+.side.draw { animation: nudge .5s ease both; color: #9aa3b8; }
+.beat.win  { color: #4ade80; }
+.beat.lose { color: #ff5470; }
+.beat.draw { color: #9aa3b8; }
+
+/* ── Choice card: CSS-variable glow system (::before + per-card vars) ── */
+.choice { transition: transform .14s cubic-bezier(.34,1.56,.64,1), border-color .2s, background .2s, opacity .25s; }
+.choice::before {
+  content: '';
+  position: absolute; inset: 0;
+  opacity: 0;
+  transition: opacity .25s;
+  background: radial-gradient(90% 70% at 50% 0%, var(--c) 0%, transparent 72%);
+}
+.choice.gajah   { --c: rgba(255,122,69,.32); --glow: rgba(255,122,69,.45); --line: #ff7a45; }
+.choice.manusia { --c: rgba(45,212,191,.32);  --glow: rgba(45,212,191,.45);  --line: #2dd4bf; }
+.choice.semut   { --c: rgba(163,230,53,.32);  --glow: rgba(163,230,53,.45);  --line: #a3e635; }
+
+.choices.armed .choice:not(:disabled) {
+  border-color: var(--line);
+  box-shadow: 0 10px 24px -12px var(--glow), inset 0 0 0 1px var(--c);
+  animation: rise-in .35s cubic-bezier(.34,1.56,.64,1) both;
+}
+.choices.armed .choice:not(:disabled)::before { opacity: 1; }
+.choices.armed .choice:nth-child(2) { animation-delay: .05s; }
+.choices.armed .choice:nth-child(3) { animation-delay: .1s; }
+.choices.armed .choice .animal  { color: var(--line); }
+.choices.armed .choice .hand-icon { color: var(--line); }
+.choice:active:not(:disabled) { transform: scale(0.92); }
+.choice:active:not(:disabled) .hand-icon { transform: scale(1.18); }
+
+/* ── View entry animations ── */
+.idle   { animation: fade-up .4s ease both; }
+.timer  { animation: pop-in  .35s cubic-bezier(.34,1.56,.64,1) both; }
+.result { animation: pop-in  .4s  cubic-bezier(.34,1.56,.64,1) both; }
+
+/* ── Keyframes ── */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes count-pulse {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes bounce-win {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.55) translateY(-10px); }
+  55%  { transform: scale(.92) translateY(3px); }
+  78%  { transform: scale(1.18) translateY(-4px); }
+  100% { transform: scale(1); }
+}
+@keyframes shake-lose {
+  0%   { transform: translateX(0); }
+  18%  { transform: translateX(-7px) rotate(-10deg); }
+  38%  { transform: translateX(7px) rotate(10deg); }
+  58%  { transform: translateX(-5px) rotate(-6deg); }
+  78%  { transform: translateX(4px) rotate(4deg); }
+  100% { transform: translateX(0) rotate(0); }
+}
+@keyframes nudge {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
