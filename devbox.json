@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/latest/.schema/devbox.schema.json",
+  "packages": [
+    "git@latest",
+    "nodejs_22@latest"
+  ],
+  "shell": {
+    "init_hook": []
+  }
+}

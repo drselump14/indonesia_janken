@@ -1,0 +1,6 @@
+version: "0.5"
+processes:
+  serve:
+    command: npx browser-sync start --server --files "*.html,*.css,*.js" --port 3000 --no-open
+    availability:
+      restart: on_failure
